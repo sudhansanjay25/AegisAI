@@ -14,6 +14,9 @@ from app.routers import health, vault, score, eval, dashboard, middleware
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Create database tables on startup (pgvector extension must already exist)."""
+    if not settings.API_KEY and not settings.ALLOW_NO_AUTH:
+        raise RuntimeError("API_KEY is not set. Refusing to start with authentication disabled. Set API_KEY, or explicitly set ALLOW_NO_AUTH=true for local development only.")
+
     async with engine.begin() as conn:
         await conn.execute(__import__("sqlalchemy").text("CREATE EXTENSION IF NOT EXISTS vector"))
         # Import models so Base.metadata knows about them

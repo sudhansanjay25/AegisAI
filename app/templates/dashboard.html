@@ -320,10 +320,9 @@ async function runEval() {
   out.textContent = "Calling POST /v1/eval/run...\nThis will embed and evaluate 10 cases against the vault.";
   
   try {
-    const res = await fetch("/v1/eval/run", { 
+    const res = await fetch("/dashboard/api/eval/run", { 
       method: "POST",
       headers: {
-        "X-API-Key": "{{ api_key }}",
         "Content-Type": "application/json"
       }
     });

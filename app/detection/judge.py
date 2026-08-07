@@ -61,7 +61,7 @@ async def judge_factual_overlap(output_text: str, matched_chunks: list[str]) -> 
     ]
 
     import groq
-    import logging
+    import logging 
 
     for model in (JUDGE_MODEL, FALLBACK_MODEL):
         try:

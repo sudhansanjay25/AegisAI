@@ -21,6 +21,8 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+import httpx
+
 
 # ADJUST: import your actual model + session dependency
 from app.models import ScoredOutput
@@ -72,9 +74,26 @@ async def dashboard(request: Request, session: AsyncSession = Depends(get_sessio
             "policy_colors": POLICY_COLORS,
             "bucket_counts": bucket_counts,
             "max_count": max_count,
-            "api_key": settings.API_KEY,
         },
     )
+
+@router.get("/dashboard/api/alerts")
+async def dashboard_api_alerts(request: Request):
+    from app.config import settings
+    base_url = f"{request.url.scheme}://{request.url.netloc}"
+    async with httpx.AsyncClient() as client:
+        r = await client.get(f"{base_url}/v1/alerts", headers={"X-API-Key": settings.API_KEY or ""})
+        r.raise_for_status()
+        return r.json()
+
+@router.post("/dashboard/api/eval/run")
+async def dashboard_api_eval_run(request: Request):
+    from app.config import settings
+    base_url = f"{request.url.scheme}://{request.url.netloc}"
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        r = await client.post(f"{base_url}/v1/eval/run", headers={"X-API-Key": settings.API_KEY or ""})
+        r.raise_for_status()
+        return r.json()
 
 
 # --- Static file serving note (per Hour 19-21 plan: "confirm this works

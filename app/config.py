@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     GROQ_API_KEY: str = "broken_key_for_testing"
 
     # Client API Key (for caller authentication)
-    API_KEY: str = "aegis-dev-key"
+    API_KEY: str | None = None
+    ALLOW_NO_AUTH: bool = False
 
     # App
     APP_NAME: str = "AegisAI"
