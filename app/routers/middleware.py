@@ -6,6 +6,7 @@ from groq import AsyncGroq
 
 from app.db import get_session
 from app.routers.score import score_output_internal  # reuse, don't duplicate
+from app.auth import verify_api_key
 
 router = APIRouter(tags=["middleware"])
 
@@ -26,7 +27,7 @@ async def call_downstream_llm(provider: str, api_key: str, messages: list[Messag
     )
     return response.choices[0].message.content
 
-@router.post("/v1/middleware/complete")
+@router.post("/v1/middleware/complete", dependencies=[Depends(verify_api_key)])
 async def middleware_complete(
     payload: MiddlewareRequest,
     session: AsyncSession = Depends(get_session),
