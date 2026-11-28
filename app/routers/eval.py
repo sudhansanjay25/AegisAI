@@ -5,7 +5,7 @@ from app.db import get_session
 from app.ingestion.embed import embed_batch
 from app.detection.similarity import find_similar_chunks
 from app.detection.judge import judge_factual_overlap
-from app.detection.policy import compute_risk_score, route_policy
+from app.detection.policy import evaluate_policy
 from app.config import settings
 from app.auth import verify_api_key
 
@@ -41,13 +41,12 @@ async def run_evaluation(session: AsyncSession = Depends(get_session)):
             except Exception:
                 judge_result = {"verdict": "judge_unavailable"}
                 
-        risk_score = compute_risk_score(
+        risk_score, policy_action, policy_reason = evaluate_policy(
             top_similarity,
             judge_result.get("verdict"),
             judge_result.get("confidence"),
             judge_result.get("matched_facts")
         )
-        policy_action = route_policy(risk_score)
         
         is_positive_prediction = policy_action in ("block", "human_review")
         is_positive_actual = case["label"] in ("paraphrase", "borderline")

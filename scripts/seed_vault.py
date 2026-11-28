@@ -45,6 +45,7 @@ def seed_vault(base_url: str, seed_dir: str = "seed_data"):
                 endpoint,
                 files={"file": (filename, f)},
                 params={"sensitivity_tag": tag},
+                headers={"X-API-Key": os.environ.get("API_KEY", "")}
             )
 
         if response.status_code == 200:

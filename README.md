@@ -16,7 +16,7 @@ AegisAI is a real-time policy engine that intercepts, scores, and blocks data le
 ## Architecture
 ```text
 [ Agent Output ] -> (1) Embedding & Similarity Search -> [ Top K Chunks ]
-                                                               |
+                                                                 |
                                                                v
 [ Policy Routing ] <- (3) Risk Aggregation <- (2) Groq LLM Fact Judge
  (Allow/Block)          (Score 0-100)           (Verdict & Confidence)
@@ -35,8 +35,12 @@ Requires Python 3.11+ and Postgres.
 - **Strict Evidence Bar:** `redact` is intentionally NOT counted as a detection in `/v1/eval/run` — only `block` and `human_review` count. This holds the system to the strictest interception standard and ensures zero false positives.
 - **Dual-Model Judge Cascade:** The judge runs on a resilient cascade. The primary `llama-3.3-70b-versatile` automatically fails over to `llama-3.1-8b-instant` on rate limits or transient errors. The `judge_model_used` field is recorded in every audit log entry for full traceability.
 - **Fail-Closed Safety:** If both LLM models are unavailable, the system forces a guaranteed risk floor of `85.0`, ensuring a `block` action. Security is never compromised by infrastructure failures.
+- **High-Confidence Semantic Matches:** If the judge reports a `leak` with confidence >= 0.8 but cannot cite specific `matched_facts`, the output is routed to `human_review` instead of being dismissed as noise. This improves recall for borderline paraphrases while maintaining a strict `block` standard for verbatim leaks.
 - **Durable Audit Trail:** Every scored output is persisted to PostgreSQL with full explainability metadata (matched document, matched facts, judge reasoning, model used). The dashboard and `/v1/alerts` API provide on-demand access.
 - **Verified Performance:** Evaluated against 21 labeled test cases — Precision 1.0, Recall 0.7, False Positive Rate 0.0. Zero false positives across all normal and paraphrase test cases.
+
+### Known Limitations
+- **LLM Determinism at Temperature 0:** Even with `temperature=0`, the Groq `llama-3.3-70b-versatile` model may exhibit slight non-determinism on borderline cases (e.g. flipping between `leak` with confidence 0.8 and `no_leak` with confidence 0.0 for the exact same input). This is likely due to distributed tensor parallelism optimizations in the serving infrastructure. Consequently, the `human_review` safety net may occasionally miss a borderline paraphrase on one pass but catch it on another.
 
 ## Integration
 

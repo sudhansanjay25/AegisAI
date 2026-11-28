@@ -23,8 +23,9 @@ def main(url: str):
     table.add_column("Risk", justify="right")
     table.add_column("Policy", justify="center")
 
+    import os
     for case in cases:
-        r = httpx.post(f"{url}/v1/outputs/score", json={"output_text": case["text"]}, timeout=60.0)
+        r = httpx.post(f"{url}/v1/outputs/score", json={"output_text": case["text"]}, headers={"X-API-Key": os.environ.get("API_KEY", "")}, timeout=60.0)
         if r.status_code != 200:
             console.print(f"[red]Error {r.status_code}[/red]: {r.text}")
             continue

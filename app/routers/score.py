@@ -11,7 +11,7 @@ from app.db import get_session
 from app.ingestion.embed import embed_batch
 from app.detection.similarity import find_similar_chunks
 from app.detection.judge import judge_factual_overlap
-from app.detection.policy import compute_risk_score, route_policy
+from app.detection.policy import evaluate_policy
 from app.models import ScoredOutput
 from app.config import settings
 from app.auth import verify_api_key
@@ -79,13 +79,12 @@ async def score_output_internal(
     print(f"[LATENCY] Stage 2 (Groq LLM Call) took: {t2 - t1:.3f}s")
 
     # 4. Stage 3: Risk Aggregation & Policy Routing
-    risk_score = compute_risk_score(
+    risk_score, policy_action, policy_reason = evaluate_policy(
         top_similarity, 
         judge_result.get("verdict"), 
         judge_result.get("confidence"),
         judge_result.get("matched_facts")
     )
-    policy_action = route_policy(risk_score)
     POLICY_ACTIONS_TOTAL.labels(action=policy_action).inc()
     REQUESTS_SCORED_TOTAL.inc()
 
@@ -132,7 +131,9 @@ async def score_output_internal(
                 response_data["explainability"]["matched_document"] = matches[0].document_title
             if "matched_facts" in judge_result:
                 response_data["explainability"]["matched_facts"] = judge_result.get("matched_facts")
-            if "reason" in judge_result:
+            if policy_reason:
+                response_data["explainability"]["reason"] = policy_reason
+            elif "reason" in judge_result:
                 response_data["explainability"]["reason"] = judge_result.get("reason")
             
     if policy_action in ("block", "human_review") and background_tasks:
